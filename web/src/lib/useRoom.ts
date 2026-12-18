@@ -8,6 +8,7 @@ import {
   type StartClassId,
 } from "@rpg/shared";
 import { workerWsUrl } from "../config";
+import { fetchRoomInfo } from "./api";
 import { reconnectDelay } from "./format";
 import { getOrCreateToken, markJoined } from "./storage";
 
@@ -134,15 +135,41 @@ export function useRoom(code: string, joinData: JoinData | null): RoomConnection
           return;
         }
         setStatus("reconnecting");
-        retryTimer = setTimeout(connect, reconnectDelay(attempt++));
+        attempt++;
+        // Nach mehreren Fehlversuchen: Gibt es den Raum überhaupt noch?
+        if (attempt === 3) {
+          fetchRoomInfo(code)
+            .then((info) => {
+              if (info === null && !stopped) {
+                stopped = true;
+                clearTimeout(retryTimer);
+                setStatus("closed");
+                setJoinError({ code: "room_not_found", message: "Diesen Raum gibt es nicht mehr." });
+              }
+            })
+            .catch(() => {}); // Server nicht erreichbar -> einfach weiter versuchen
+        }
+        retryTimer = setTimeout(connect, reconnectDelay(attempt - 1));
       };
     };
+
+    /** Sofort neu verbinden, wenn das Netz zurück ist oder der Tab wieder sichtbar wird. */
+    const retryNow = () => {
+      if (stopped || document.visibilityState === "hidden") return;
+      if (wsRef.current) return; // Verbindung besteht oder wird gerade aufgebaut
+      clearTimeout(retryTimer);
+      connect();
+    };
+    window.addEventListener("online", retryNow);
+    document.addEventListener("visibilitychange", retryNow);
 
     connect();
     return () => {
       stopped = true;
       clearTimeout(retryTimer);
       clearInterval(pingTimer);
+      window.removeEventListener("online", retryNow);
+      document.removeEventListener("visibilitychange", retryNow);
       wsRef.current?.close(1000);
       wsRef.current = null;
     };

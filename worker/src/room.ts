@@ -16,6 +16,7 @@ import {
 import { beginNextRound, resolveRound, submitDuelAction } from "./game/duel";
 import { parseClientMessage } from "./game/messages";
 import { DUEL, GM_LIMITS } from "./game/config/rules";
+import { SOCKET_MESSAGE_LIMIT, isExpired, nextAlarmAt, takeToken, type Bucket } from "./game/limits";
 import { createRoomState, type RoomState } from "./game/state";
 import { resolveUnlockChoice } from "./game/unlocks";
 import { buildPlayerView } from "./game/view";
@@ -45,12 +46,16 @@ export class Room extends DurableObject<Env> {
   /** Spieler, für die der Spielleiter gerade schreibt */
   private gmBusy = new Set<string>();
   private gmInstance: GameMaster | null = null;
+  /** Nachrichten-Zähler pro Verbindung (Schutz vor Spam) */
+  private socketBuckets = new WeakMap<WebSocket, Bucket>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     // Zustand laden, bevor irgendeine Nachricht verarbeitet wird.
     ctx.blockConcurrencyWhile(async () => {
       this.state = (await ctx.storage.get<RoomState>("state")) ?? null;
+      // Ältere Spielstände ohne Aktivitäts-Datum: Erstellungszeit nehmen
+      if (this.state && !this.state.lastActivityAt) this.state.lastActivityAt = this.state.createdAt;
     });
   }
 
@@ -80,6 +85,7 @@ export class Room extends DurableObject<Env> {
       const devSeconds = Number(this.env.DEV_PREP_SECONDS);
       if (devSeconds > 0) this.state.prepMsOverride = devSeconds * 1000;
       await this.save();
+      await this.scheduleAlarm(); // damit auch nie betretene Räume nach 7 Tagen verschwinden
       return Response.json({ ok: true });
     }
 
@@ -109,10 +115,26 @@ export class Room extends DurableObject<Env> {
   /* --------------------------- WebSocket --------------------------- */
 
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
+    try {
+      await this.handleMessage(ws, raw);
+    } catch (e) {
+      // Ein Fehler darf nie den ganzen Raum lahmlegen.
+      console.error("Fehler bei Nachricht:", e);
+      this.sendError(ws, "internal", "Da ist etwas schiefgelaufen. Versuche es noch einmal.");
+    }
+  }
+
+  private async handleMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
     const state = this.state;
     if (!state) return this.sendError(ws, "room_not_found", "Raum existiert nicht.");
+
+    const limited = takeToken(this.socketBuckets.get(ws) ?? null, Date.now(), SOCKET_MESSAGE_LIMIT.limit, SOCKET_MESSAGE_LIMIT.windowMs);
+    this.socketBuckets.set(ws, limited.bucket);
+    if (!limited.allowed) return this.sendError(ws, "rate_limited", "Zu viele Nachrichten – kurz warten.");
+
     const msg = parseClientMessage(raw);
     if (!msg) return this.sendError(ws, "bad_request", "Unverständliche Nachricht.");
+    state.lastActivityAt = Date.now();
 
     if (msg.type === "ping") return this.send(ws, { type: "pong" });
 
@@ -221,21 +243,22 @@ export class Room extends DurableObject<Env> {
       endPrep(state, now);
       await this.save();
       this.broadcast();
-      await this.scheduleAlarm();
     } else if (state.phase === "duel" && state.duel && !state.duel.resolving && now >= state.duel.deadline) {
       // Zeit abgelaufen: wer nicht gewählt hat, verteidigt automatisch
       await this.runDuelRound();
-    } else {
-      await this.scheduleAlarm();
+      return;
+    } else if (isExpired(state, now) && this.ctx.getWebSockets().length === 0) {
+      // 7 Tage keine Aktivität: Raum komplett löschen (spart Speicher)
+      await this.ctx.storage.deleteAll();
+      this.state = null;
+      return;
     }
+    await this.scheduleAlarm();
   }
 
   /** Ein Alarm pro Durable Object: immer auf die nächste Frist setzen. */
   private async scheduleAlarm(): Promise<void> {
-    const s = this.state;
-    const due =
-      s?.phase === "prep" ? s.prepEndsAt : s?.phase === "duel" && s.duel && !s.duel.resolving ? s.duel.deadline : null;
-    if (due) await this.ctx.storage.setAlarm(due);
+    if (this.state) await this.ctx.storage.setAlarm(nextAlarmAt(this.state));
   }
 
   /* ------------------------------ Duell ------------------------------ */

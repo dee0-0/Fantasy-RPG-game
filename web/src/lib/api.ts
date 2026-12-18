@@ -11,6 +11,10 @@ export async function createRoom(prepMinutes: number): Promise<string> {
   }).catch(() => {
     throw new ApiError("Server nicht erreichbar.");
   });
+  if (res.status === 429) {
+    const data = (await res.json().catch(() => ({}))) as { message?: string };
+    throw new ApiError(data.message ?? "Zu viele neue Räume. Bitte warte etwas.");
+  }
   if (!res.ok) throw new ApiError("Raum konnte nicht erstellt werden.");
   const data = (await res.json()) as { code?: string };
   if (!data.code) throw new ApiError("Unerwartete Antwort vom Server.");

@@ -19,7 +19,7 @@ Wie die Teile zusammenspielen: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md)
 | 2 | Worker + Durable Object, Klassen/Skills, Claude-Aufruf, Validierung, Würfel, Inventar, Quests, Pfad-Zähler, Cooldowns | ✅ |
 | 3 | React-Frontend: Lobby, Charakterbogen, Spielansicht, Freischalt-Szene | ✅ |
 | 4 | Duell (Runden, Skill-Wirkungen, Konter, Tränke), Revanche, Balance-Simulation | ✅ |
-| 5 | Limits, Fehlerbehandlung, Reconnect | ⏳ |
+| 5 | Limits, Fehlerbehandlung, Reconnect, Aufräumen alter Räume | ✅ |
 | 6 | Deployment (wrangler + GitHub Actions) | ⏳ |
 
 ## Lokal starten

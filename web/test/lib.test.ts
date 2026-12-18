@@ -29,7 +29,9 @@ describe("Formatierung", () => {
   });
 
   it("Reconnect-Wartezeit wächst und ist gedeckelt", () => {
-    expect([0, 1, 2, 3, 10].map(reconnectDelay)).toEqual([1000, 2000, 4000, 8000, 15000]);
+    const noJitter = () => 0;
+    expect([0, 1, 2, 3, 10].map((n) => reconnectDelay(n, noJitter))).toEqual([1000, 2000, 4000, 8000, 15000]);
+    expect(reconnectDelay(0, () => 1)).toBe(1200); // max. 20 % Zufall obendrauf
   });
 });
 

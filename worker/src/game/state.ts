@@ -75,6 +75,8 @@ export interface StoredLogEntry {
 export interface RoomState {
   code: string;
   createdAt: number;
+  /** Letzte Aktivität – nach 7 Tagen ohne Aktivität wird der Raum gelöscht */
+  lastActivityAt: number;
   phase: GamePhase;
   prepMinutes: number;
   prepEndsAt: number | null;
@@ -127,6 +129,7 @@ export function createRoomState(code: string, prepMinutes: number, now: number):
   return {
     code,
     createdAt: now,
+    lastActivityAt: now,
     phase: "lobby",
     prepMinutes,
     prepEndsAt: null,

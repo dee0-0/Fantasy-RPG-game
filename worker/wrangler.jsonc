@@ -8,12 +8,18 @@
   // Ein Durable Object pro Spielraum. "ROOMS" ist der Name, unter dem
   // der Code das DO erreicht (env.ROOMS).
   "durable_objects": {
-    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "LIMITER", "class_name": "Limiter" }
+    ]
   },
 
   // Migrationen sagen Cloudflare, welche DO-Klassen es gibt.
   // SQLite-basierte DOs funktionieren auch im kostenlosen Plan.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Room"] },
+    { "tag": "v2", "new_sqlite_classes": ["Limiter"] }
+  ],
 
   // Öffentliche Konfiguration (KEINE Geheimnisse hier!).
   // Der API-Key kommt per `wrangler secret put ANTHROPIC_API_KEY`.

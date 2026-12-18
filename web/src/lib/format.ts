@@ -28,7 +28,11 @@ export function percent(value: number, max: number): number {
   return Math.max(0, Math.min(100, Math.round((value / max) * 100)));
 }
 
-/** Wartezeit vor dem n-ten Wiederverbindungsversuch: 1 s, 2 s, 4 s … max. 15 s */
-export function reconnectDelay(attempt: number): number {
-  return Math.min(15_000, 1000 * 2 ** Math.max(0, attempt));
+/**
+ * Wartezeit vor dem n-ten Wiederverbindungsversuch: 1 s, 2 s, 4 s … max. 15 s,
+ * plus bis zu 20 % Zufall ("Jitter"), damit nicht alle Browser gleichzeitig anklopfen.
+ */
+export function reconnectDelay(attempt: number, random: () => number = Math.random): number {
+  const base = Math.min(15_000, 1000 * 2 ** Math.max(0, attempt));
+  return Math.round(base * (1 + 0.2 * random()));
 }
