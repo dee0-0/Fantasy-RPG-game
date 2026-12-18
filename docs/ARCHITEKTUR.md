@@ -49,8 +49,20 @@ stateDiagram-v2
 |---|---|---|
 | `lobby` | gemeinsam | Name + Startklasse wählen, "Bereit" drücken |
 | `prep` | **privat**, parallel | Jeder spielt allein gegen die Uhr: XP, Gegenstände, Quests, versteckte Pfade. Der andere sieht nur "ist gerade woanders". |
-| `duel` | gemeinsam | Rundenkampf gegeneinander. Der Worker rechnet, die KI erzählt nur nach. *(Schritt 4)* |
-| `ended` | gemeinsam | Sieger steht fest |
+| `duel` | gemeinsam | Rundenkampf gegeneinander. Der Worker rechnet, die KI erzählt nur nach. |
+| `ended` | gemeinsam | Sieger steht fest, "Revanche" legt einen neuen Raum an (neue Helden) |
+
+## Duell-Regeln (worker/src/game/duel.ts)
+
+1. **Wählen:** Beide wählen gleichzeitig: Angriff, Verteidigen, Skill oder Trank (+ optional ein Satz für die Erzählung). Nach 60 s ohne Wahl → automatisch Verteidigen. Der Gegner sieht nur *dass*, nicht *was* gewählt wurde.
+2. **Initiative:** W20 + Geschick; wer höher würfelt, handelt zuerst.
+3. **Treffen:** W20 + Wert (+2 bei Skills) gegen Abwehr 11 + ½ Geschick. Natürliche 20 = kritisch (doppelter Schaden), natürliche 1 = Patzer.
+4. **Schaden:** Grundangriff 1W6 + Wert, Skills laut Konfiguration. Reihenfolge: Deckung halbiert → Schild fängt ab → LP.
+5. **Konter** (`config/counters.ts`): z. B. Heiliges gegen Untote/Schatten ×1,5, Feuer gegen Natur ×1,5. Dazu: Ausweichen lässt einen ganzen Angriff ins Leere gehen, heilige/natürliche Heilung entfernt Gift.
+6. **Rundenende:** Gift und Beschwörungen wirken, Effekte laufen ab, Cooldowns −1, +2 Mana.
+7. **Sieg:** LP 0 → verloren. Nach Runde 10 gewinnt der höhere LP-Anteil; bei Gleichstand Entscheidungsrunden bis Runde 13, dann unentschieden.
+
+Die Zahlen stehen in `config/rules.ts` (`DUEL`) und `config/classes.ts`. Mit `npm run balance -w worker` prüft eine Simulation, wie oft jede Klasse gegen jede andere gewinnt.
 
 ## Grundprinzip: Worker = Regelwerk, KI = Erzähler
 

@@ -90,6 +90,8 @@ function ConnectedRoom({
           serverOffset={conn.serverOffset}
           onAction={onAction}
           onSwitchClass={onSwitchClass}
+          onDuelAction={(pick) => send({ type: "duelAction", ...pick })}
+          onRematch={() => send({ type: "rematch" })}
         />
       )}
 

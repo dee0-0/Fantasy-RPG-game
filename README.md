@@ -18,7 +18,7 @@ Wie die Teile zusammenspielen: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md)
 | 1 | Projektstruktur, README, Architektur | ✅ |
 | 2 | Worker + Durable Object, Klassen/Skills, Claude-Aufruf, Validierung, Würfel, Inventar, Quests, Pfad-Zähler, Cooldowns | ✅ |
 | 3 | React-Frontend: Lobby, Charakterbogen, Spielansicht, Freischalt-Szene | ✅ |
-| 4 | Duell-Engine (Runden, Skill-Wirkungen, Konter, Tränke), Feinschliff Freischaltung | ⏳ |
+| 4 | Duell (Runden, Skill-Wirkungen, Konter, Tränke), Revanche, Balance-Simulation | ✅ |
 | 5 | Limits, Fehlerbehandlung, Reconnect | ⏳ |
 | 6 | Deployment (wrangler + GitHub Actions) | ⏳ |
 
@@ -42,7 +42,7 @@ Dann `http://localhost:5173` in **zwei** Browserfenstern öffnen (z. B. eins dav
 
 ### Ohne API-Key testen (kostenlos)
 
-In `worker/.dev.vars` die Zeile `GM_MODE=fake` aktivieren. Dann antwortet ein Test-Spielleiter mit festen Texten statt Claude. Er reagiert auf Stichwörter, z. B. führt „Ich lese das verbotene Buch über die Toten“ als Magier nach ein paar Zügen zur Nekromanten-Freischaltung. Alle Regeln und Obergrenzen gelten genauso.
+In `worker/.dev.vars` die Zeile `GM_MODE=fake` aktivieren (und für einen schnellen Test `DEV_PREP_SECONDS=60`, dann dauert die Vorbereitung nur eine Minute). Dann antwortet ein Test-Spielleiter mit festen Texten statt Claude. Er reagiert auf Stichwörter, z. B. führt „Ich lese das verbotene Buch über die Toten“ als Magier nach ein paar Zügen zur Nekromanten-Freischaltung. Alle Regeln und Obergrenzen gelten genauso.
 
 ## Prüfen
 
@@ -50,6 +50,7 @@ In `worker/.dev.vars` die Zeile `GM_MODE=fake` aktivieren. Dann antwortet ein Te
 npm test          # alle Tests (Vitest) in shared, worker, web
 npm run typecheck # TypeScript-Prüfung
 npm run build     # Produktions-Build des Frontends
+npm run balance -w worker   # Balance-Simulation: jede Klasse 100× gegen jede andere
 ```
 
 ## Sicherheit in einem Satz

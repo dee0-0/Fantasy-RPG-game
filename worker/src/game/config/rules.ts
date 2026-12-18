@@ -82,3 +82,28 @@ export const GM_LIMITS = {
 export const LOG_KEEP = 200;
 export const LOG_TO_CLIENT = 60;
 export const LOG_TO_GM = 10;
+
+/* -------------------------------- Duell -------------------------------- */
+
+export const DUEL = {
+  /** Zeit pro Runde, um eine Aktion zu wählen */
+  roundMs: 60_000,
+  /** Nach so vielen Runden entscheidet der LP-Anteil */
+  maxRounds: 10,
+  /** Bei Gleichstand: Entscheidungsrunden bis hierhin, dann unentschieden */
+  suddenDeathMaxRound: 13,
+  /** Grundverteidigung: 11 + halbes Geschick */
+  baseDefense: 11,
+  /** Skills treffen etwas leichter als normale Angriffe */
+  skillAttackBonus: 2,
+  /** Grundangriff: 1W6 + max(Stärke, Geschick) */
+  basicAttackDie: 6,
+  /** Mana-Regeneration am Ende jeder Runde */
+  manaRegen: 2,
+  /** Zusätzliches Mana beim Verteidigen */
+  defendMana: 3,
+  /** Kritischer Treffer (natürliche 20) */
+  critMultiplier: 2,
+  /** Grösster Text, den man zu seiner Aktion schreiben darf */
+  flavorMaxLength: 200,
+} as const;

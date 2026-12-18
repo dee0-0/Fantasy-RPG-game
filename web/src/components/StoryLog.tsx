@@ -38,7 +38,7 @@ export function StoryLog({
           );
         }
         if (e.kind === "action") {
-          const who = e.playerId && e.playerId !== myId ? names[e.playerId] ?? "Gegner" : "Du";
+          const who = e.playerId && e.playerId !== myId ? (names[e.playerId] ?? "Gegner") : "Du";
           return (
             <div key={e.id} className="entry action">
               <span className="small muted" style={{ fontStyle: "normal" }}>

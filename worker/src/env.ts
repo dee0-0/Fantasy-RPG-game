@@ -6,6 +6,8 @@ export interface Env {
   CLAUDE_MODEL: string;
   /** "fake" = Spielleiter ohne KI (nur lokal zum Testen). Sonst Claude. */
   GM_MODE?: string;
+  /** Nur lokal: Vorbereitung dauert so viele Sekunden statt 10–15 Minuten. */
+  DEV_PREP_SECONDS?: string;
   /** Secret – nur per `wrangler secret put` gesetzt, nie im Repo. */
   ANTHROPIC_API_KEY: string;
 }

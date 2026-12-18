@@ -1,6 +1,7 @@
-import type { CharacterSheet, PlayerView, SkillView } from "@rpg/shared";
+import type { CharacterSheet, DuelFighterView, DuelView, PlayerView, SkillView } from "@rpg/shared";
 import { findSkill, getClass } from "./config/classes";
-import { LOG_TO_CLIENT } from "./config/rules";
+import { DUEL, LOG_TO_CLIENT } from "./config/rules";
+import { describeEffects, isStunned } from "./duel";
 import { computeStats, itemBonusText, xpForNextLevel } from "./progression";
 import type { PlayerState, RoomState } from "./state";
 
@@ -99,7 +100,35 @@ export function buildPlayerView(
       .map(({ visibleTo: _v, ...rest }) => rest),
     suggestions: me.suggestions,
     pendingUnlock: pending ? { classId: pending.id, className: pending.name, flavor: pending.unlockFlavor } : null,
-    duel: null, // Schritt 4
+    duel: duelView(state, me, other),
     winnerId: state.winnerId,
+    rematchCode: state.rematchCode,
+  };
+}
+
+function duelView(state: RoomState, me: PlayerState, other: PlayerState | null): DuelView | null {
+  const duel = state.duel;
+  if (!duel || !other || (state.phase !== "duel" && state.phase !== "ended")) return null;
+  const fighter = (p: PlayerState): DuelFighterView => {
+    const s = computeStats(p);
+    const effects = duel.effects[p.id] ?? [];
+    return {
+      hp: s.hp,
+      maxHp: s.maxHp,
+      mana: s.mana,
+      maxMana: s.maxMana,
+      effects: describeEffects(effects, duel.round),
+      stunned: isStunned(effects, duel.round),
+    };
+  };
+  return {
+    round: duel.round,
+    maxRounds: DUEL.maxRounds,
+    resolving: duel.resolving,
+    deadline: duel.deadline,
+    me: fighter(me),
+    opponent: fighter(other),
+    myActionSubmitted: duel.choices[me.id] != null,
+    opponentActionSubmitted: duel.choices[other.id] != null,
   };
 }

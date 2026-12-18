@@ -56,6 +56,8 @@ export interface ClassDef {
   /** Kurzer Text, der beim Freischalten gezeigt wird. */
   unlockFlavor: string;
   mainStat: StatKey;
+  /** Merkmale der Klasse für Konter im Duell (z. B. Nekromant = untot) */
+  tags: SkillTag[];
   base: { hp: number; mana: number; str: number; dex: number; int: number };
   perLevel: { hp: number; mana: number };
   skills: SkillDef[];
@@ -73,6 +75,14 @@ export interface UnlockRule {
   minLevel: number;
   /** Pfade, die nach der Freischaltung dauerhaft verschlossen werden. */
   closesPaths: PathId[];
+}
+
+/** Konter: Angriff mit diesem Merkmal gegen eine Klasse mit diesen Merkmalen wirkt stärker. */
+export interface CounterRule {
+  attackTag: SkillTag;
+  targetClassTags: SkillTag[];
+  multiplier: number;
+  text: string;
 }
 
 export interface PathDef {

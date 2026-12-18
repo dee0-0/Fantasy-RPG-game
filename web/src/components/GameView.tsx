@@ -1,9 +1,10 @@
-import type { PlayerView } from "@rpg/shared";
+import type { DuelActionKind, PlayerView } from "@rpg/shared";
 import { formatCountdown } from "../lib/format";
 import { useNow } from "../lib/hooks";
 import type { ConnStatus } from "../lib/useRoom";
 import { ActionBar } from "./ActionBar";
 import { CharacterSheet } from "./CharacterSheet";
+import { DuelPanel } from "./DuelPanel";
 import { StoryLog } from "./StoryLog";
 import { WorldPanel } from "./WorldPanel";
 
@@ -14,12 +15,16 @@ export function GameView({
   serverOffset,
   onAction,
   onSwitchClass,
+  onDuelAction,
+  onRematch,
 }: {
   view: PlayerView;
   status: ConnStatus;
   serverOffset: number;
   onAction: (text: string, skillId?: string) => boolean;
   onSwitchClass: (classId: string) => void;
+  onDuelAction: (pick: { kind: DuelActionKind; skillId?: string; itemId?: string; text?: string }) => boolean;
+  onRematch: () => void;
 }) {
   const now = useNow(1000) + serverOffset;
   const knockedOutMs = view.knockedOutUntil ? view.knockedOutUntil - now : 0;
@@ -29,11 +34,7 @@ export function GameView({
   const disabledReason =
     status !== "open"
       ? "Keine Verbindung …"
-      : view.phase !== "prep"
-        ? view.phase === "duel"
-          ? "Das Duell folgt in Schritt 4."
-          : "Das Spiel ist vorbei."
-        : view.gmBusy
+      : view.gmBusy
           ? "Der Spielleiter schreibt …"
           : knockedOutMs > 0
             ? `Du bist bewusstlos – noch ${formatCountdown(knockedOutMs)}`
@@ -61,23 +62,18 @@ export function GameView({
           </div>
         )}
 
-        {view.phase === "duel" && (
-          <section className="panel" style={{ textAlign: "center" }}>
-            <h2>⚔️ Arena von Valdris</h2>
-            <p className="muted small" style={{ margin: "0.4rem 0 0" }}>
-              Der Duell-Kampf wird in Schritt 4 gebaut.
-            </p>
-          </section>
-        )}
-
-        {view.phase === "ended" && (
-          <section className="panel" style={{ textAlign: "center" }}>
-            <h2>{view.winnerId === view.me.playerId ? "🏆 Du hast gewonnen!" : "Du wurdest besiegt."}</h2>
-          </section>
+        {view.duel && view.other && (
+          <DuelPanel
+            view={view}
+            serverOffset={serverOffset}
+            connected={status === "open"}
+            onAction={onDuelAction}
+            onRematch={onRematch}
+          />
         )}
 
         <StoryLog entries={view.log} myId={view.me.playerId} gmBusy={view.gmBusy} names={names} />
-        <ActionBar view={view} disabledReason={disabledReason} onAction={onAction} />
+        {view.phase === "prep" && <ActionBar view={view} disabledReason={disabledReason} onAction={onAction} />}
       </div>
 
       <WorldPanel view={view} />

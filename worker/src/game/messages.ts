@@ -49,6 +49,8 @@ export function parseClientMessage(raw: string | ArrayBuffer): ClientMessage | n
       return { type: "duelAction", kind: m.kind as DuelActionKind, skillId: m.skillId, itemId: m.itemId, text: m.text };
     case "ping":
       return { type: "ping" };
+    case "rematch":
+      return { type: "rematch" };
     default:
       return null;
   }

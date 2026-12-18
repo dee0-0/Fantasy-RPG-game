@@ -15,7 +15,7 @@
  *   ended  -> Sieger steht fest
  */
 
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 /** Antwort auf GET /api/rooms/:code – öffentliche Infos vor dem Beitreten. */
 export interface RoomInfo {
@@ -127,7 +127,7 @@ export interface DiceRoll {
   outcome: Outcome;
 }
 
-export type LogKind = "narration" | "action" | "dice" | "system";
+export type LogKind = "narration" | "action" | "dice" | "system" | "combat";
 
 export interface LogEntry {
   id: number;
@@ -156,12 +156,17 @@ export interface DuelFighterView {
   maxHp: number;
   mana: number;
   maxMana: number;
-  /** Aktive Effekte als Text, z. B. "Schild (2)" */
+  /** Aktive Effekte als Text, z. B. "Schild 10 (2)" */
   effects: string[];
+  /** Kann in dieser Runde nicht handeln */
+  stunned: boolean;
 }
 
 export interface DuelView {
   round: number;
+  maxRounds: number;
+  /** Die Runde wird gerade ausgewertet/erzählt – keine Eingabe möglich */
+  resolving: boolean;
   /** Zeitpunkt (ms), bis zu dem die Aktion gewählt sein muss */
   deadline: number;
   me: DuelFighterView;
@@ -196,7 +201,10 @@ export interface PlayerView {
   /** Offenes Freischalt-Angebot, falls vorhanden. */
   pendingUnlock: { classId: ClassId; className: string; flavor: string } | null;
   duel: DuelView | null;
+  /** Sieger-ID; bei phase "ended" und null = unentschieden */
   winnerId: string | null;
+  /** Code des Revanche-Raums, sobald jemand eine Revanche gestartet hat */
+  rematchCode: string | null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -219,6 +227,7 @@ export type ClientMessage =
   | { type: "action"; text: string; skillId?: string }
   | { type: "classChoice"; classId: ClassId; accept: boolean }
   | { type: "duelAction"; kind: DuelActionKind; skillId?: string; itemId?: string; text?: string }
+  | { type: "rematch" }
   | { type: "ping" };
 
 /* ------------------------------------------------------------------ */

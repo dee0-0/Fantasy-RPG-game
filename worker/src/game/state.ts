@@ -1,4 +1,4 @@
-import type { DiceRoll, GamePhase, ItemKind, ItemRarity, LogKind, Quest, StatKey } from "@rpg/shared";
+import type { DiceRoll, DuelActionKind, GamePhase, ItemKind, ItemRarity, LogKind, Quest, StatKey } from "@rpg/shared";
 import type { PathId } from "./config/types";
 
 /**
@@ -78,6 +78,8 @@ export interface RoomState {
   phase: GamePhase;
   prepMinutes: number;
   prepEndsAt: number | null;
+  /** Nur lokal zum Testen (DEV_PREP_SECONDS): kürzere Vorbereitung in ms */
+  prepMsOverride?: number;
   players: PlayerState[];
   npcs: Npc[];
   log: StoredLogEntry[];
@@ -85,9 +87,40 @@ export interface RoomState {
   nextItemId: number;
   nextQuestId: number;
   gmCallsTotal: number;
-  /** Duell-Zustand – wird in Schritt 4 ausgebaut */
-  duel: unknown | null;
+  duel: DuelState | null;
   winnerId: string | null;
+  /** Code des neuen Raums für die Revanche */
+  rematchCode: string | null;
+}
+
+/* ------------------------------- Duell ------------------------------- */
+
+/** Ein laufender Effekt auf einem Kämpfer. turns = verbleibende Runden. */
+export type ActiveEffect =
+  | { kind: "shield"; amount: number; turns: number }
+  | { kind: "dodge"; charges: number; turns: number }
+  | { kind: "dot"; perTurn: number; turns: number; source: string }
+  | { kind: "buff"; stat: StatKey; amount: number; turns: number; source: string }
+  | { kind: "summon"; damagePerTurn: number; turns: number; source: string }
+  /** Betäubt in genau dieser Runde */
+  | { kind: "stun"; round: number };
+
+export interface DuelChoice {
+  kind: DuelActionKind;
+  skillId: string | null;
+  itemId: string | null;
+  /** Beschreibung des Spielers (nur für die Erzählung) */
+  text: string;
+  /** true = Zeit abgelaufen, automatisch gewählt */
+  auto: boolean;
+}
+
+export interface DuelState {
+  round: number;
+  deadline: number;
+  resolving: boolean;
+  effects: Record<string, ActiveEffect[]>;
+  choices: Record<string, DuelChoice | null>;
 }
 
 export function createRoomState(code: string, prepMinutes: number, now: number): RoomState {
@@ -106,6 +139,7 @@ export function createRoomState(code: string, prepMinutes: number, now: number):
     gmCallsTotal: 0,
     duel: null,
     winnerId: null,
+    rematchCode: null,
   };
 }
 

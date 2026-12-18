@@ -16,6 +16,7 @@ import {
 } from "./config/rules";
 import { makeCheck, pickStat } from "./checks";
 import type { Rng } from "./dice";
+import { startDuel } from "./duel";
 import { cleanText, type PrepGmOutput } from "../gm/schema";
 import {
   canUseSkill,
@@ -135,7 +136,7 @@ export function setReady(state: RoomState, playerId: string, ready: boolean, now
 
 export function startPrep(state: RoomState, now: number): void {
   state.phase = "prep";
-  state.prepEndsAt = now + state.prepMinutes * 60_000;
+  state.prepEndsAt = now + (state.prepMsOverride ?? state.prepMinutes * 60_000);
   addLog(state, {
     ts: now,
     kind: "system",
@@ -161,6 +162,7 @@ export function endPrep(state: RoomState, now: number): void {
     text: "Die Zeit ist um! Ein Hornstoss ruft euch in die Arena von Valdris. Das Duell beginnt.",
     visibleTo: "all",
   });
+  startDuel(state, now);
 }
 
 /* ------------------------- Zug in der Vorbereitung ------------------------- */

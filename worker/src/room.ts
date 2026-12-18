@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { LIMITS, PROTOCOL_VERSION, type ErrorCode, type RoomInfo, type ServerMessage } from "@rpg/shared";
+import { LIMITS, PROTOCOL_VERSION, generateRoomCode, type ErrorCode, type RoomInfo, type ServerMessage } from "@rpg/shared";
 import type { Env } from "./env";
 import { findSkill, getClass } from "./game/config/classes";
 import {
@@ -13,13 +13,15 @@ import {
   setReady,
   type PrepTurn,
 } from "./game/engine";
+import { beginNextRound, resolveRound, submitDuelAction } from "./game/duel";
 import { parseClientMessage } from "./game/messages";
+import { DUEL, GM_LIMITS } from "./game/config/rules";
 import { createRoomState, type RoomState } from "./game/state";
 import { resolveUnlockChoice } from "./game/unlocks";
 import { buildPlayerView } from "./game/view";
 import { ClaudeGameMaster, GmError, type GameMaster } from "./gm/client";
 import { FakeGameMaster } from "./gm/fake";
-import { buildPrepContext } from "./gm/prompt";
+import { buildDuelContext, buildPrepContext } from "./gm/prompt";
 
 interface Attachment {
   playerId: string | null;
@@ -75,6 +77,8 @@ export class Room extends DurableObject<Env> {
       const minutes = Math.round(Number(body.prepMinutes ?? LIMITS.prepMinutesDefault));
       const prepMinutes = Math.min(LIMITS.prepMinutesMax, Math.max(LIMITS.prepMinutesMin, Number.isFinite(minutes) ? minutes : LIMITS.prepMinutesDefault));
       this.state = createRoomState(String(body.code ?? ""), prepMinutes, Date.now());
+      const devSeconds = Number(this.env.DEV_PREP_SECONDS);
+      if (devSeconds > 0) this.state.prepMsOverride = devSeconds * 1000;
       await this.save();
       return Response.json({ ok: true });
     }
@@ -175,8 +179,27 @@ export class Room extends DurableObject<Env> {
         return;
       }
 
-      case "duelAction":
-        return this.sendError(ws, "wrong_phase", "Das Duell wird in Schritt 4 gebaut.");
+      case "duelAction": {
+        const res = submitDuelAction(state, playerId, msg);
+        if ("error" in res) return this.sendError(ws, res.error, res.message);
+        await this.save();
+        this.broadcast();
+        if (res.bothChosen) await this.runDuelRound();
+        return;
+      }
+
+      case "rematch": {
+        if (state.phase !== "ended") return this.sendError(ws, "wrong_phase", "Revanche erst nach dem Duell.");
+        if (!state.rematchCode) {
+          state.rematchCode = await this.createRematchRoom(state.prepMinutes);
+          if (!state.rematchCode) return this.sendError(ws, "internal", "Revanche-Raum konnte nicht erstellt werden.");
+          const p = state.players.find((x) => x.id === playerId)!;
+          addLog(state, { ts: Date.now(), kind: "system", text: `${p.name} fordert eine Revanche!`, visibleTo: "all" });
+          await this.save();
+        }
+        this.broadcast();
+        return;
+      }
     }
   }
 
@@ -193,18 +216,78 @@ export class Room extends DurableObject<Env> {
   override async alarm(): Promise<void> {
     const state = this.state;
     if (!state) return;
-    if (state.phase === "prep" && state.prepEndsAt && Date.now() >= state.prepEndsAt) {
-      endPrep(state, Date.now());
+    const now = Date.now();
+    if (state.phase === "prep" && state.prepEndsAt && now >= state.prepEndsAt) {
+      endPrep(state, now);
       await this.save();
       this.broadcast();
+      await this.scheduleAlarm();
+    } else if (state.phase === "duel" && state.duel && !state.duel.resolving && now >= state.duel.deadline) {
+      // Zeit abgelaufen: wer nicht gewählt hat, verteidigt automatisch
+      await this.runDuelRound();
     } else {
       await this.scheduleAlarm();
     }
   }
 
+  /** Ein Alarm pro Durable Object: immer auf die nächste Frist setzen. */
   private async scheduleAlarm(): Promise<void> {
-    const due = this.state?.phase === "prep" ? this.state.prepEndsAt : null;
+    const s = this.state;
+    const due =
+      s?.phase === "prep" ? s.prepEndsAt : s?.phase === "duel" && s.duel && !s.duel.resolving ? s.duel.deadline : null;
     if (due) await this.ctx.storage.setAlarm(due);
+  }
+
+  /* ------------------------------ Duell ------------------------------ */
+
+  private async runDuelRound(): Promise<void> {
+    const state = this.state!;
+    if (state.phase !== "duel" || !state.duel || state.duel.resolving) return;
+
+    // 1) Regeln auswerten (sofort, ohne KI)
+    const result = resolveRound(state);
+    const now = Date.now();
+    for (const a of result.actions) {
+      addLog(state, {
+        ts: now,
+        kind: "action",
+        text: `${a.label}${a.text ? ` – „${a.text}“` : ""}`,
+        playerId: a.playerId,
+        visibleTo: "all",
+      });
+    }
+    addLog(state, { ts: now, kind: "combat", text: result.lines.join("\n"), visibleTo: "all" });
+    for (const p of state.players) this.gmBusy.add(p.id);
+    await this.save();
+    this.broadcast();
+
+    // 2) Erzählen lassen – ändert nichts mehr am Ergebnis
+    try {
+      if (state.gmCallsTotal < GM_LIMITS.maxCallsPerRoom + DUEL.suddenDeathMaxRound) {
+        state.gmCallsTotal++;
+        const out = await this.gm.duelRound(buildDuelContext(state, result));
+        addLog(state, { ts: Date.now(), kind: "narration", text: out.narration, visibleTo: "all" });
+      }
+    } catch (e) {
+      console.error("Spielleiter-Fehler (Duell):", e instanceof GmError ? `${e.kind}: ${e.message}` : e);
+    } finally {
+      for (const p of state.players) this.gmBusy.delete(p.id);
+      if (!result.ended) beginNextRound(state, Date.now());
+      await this.save();
+      await this.scheduleAlarm();
+      this.broadcast();
+    }
+  }
+
+  /** Legt einen neuen, leeren Raum für die Revanche an (neue Charaktere). */
+  private async createRematchRoom(prepMinutes: number): Promise<string | null> {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = generateRoomCode();
+      const stub = this.env.ROOMS.get(this.env.ROOMS.idFromName(code));
+      const res = await stub.fetch("https://room/init", { method: "POST", body: JSON.stringify({ code, prepMinutes }) });
+      if (res.ok) return code;
+    }
+    return null;
   }
 
   /* --------------------------- Spielleiter --------------------------- */

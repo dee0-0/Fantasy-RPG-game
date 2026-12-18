@@ -5,3 +5,6 @@ ALLOWED_ORIGINS=http://localhost:5173
 
 # Ohne API-Key testen: Spielleiter ohne KI (feste Beispieltexte, keine Kosten)
 # GM_MODE=fake
+
+# Schnell testen: Vorbereitung dauert nur so viele Sekunden (nie in Produktion setzen)
+# DEV_PREP_SECONDS=60
