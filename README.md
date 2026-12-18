@@ -9,6 +9,8 @@ Browserbasiertes Text-RPG für **2 Spieler** an zwei Laptops. Ein KI-Spielleiter
 - **KI:** Anthropic Messages API (Claude Haiku 5.5), nur im Worker aufgerufen
 - **Sprache:** Deutsch
 
+**Spielen:** https://dee0-0.github.io/Fantasy-RPG-game/ (nach der Einrichtung in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md))
+
 Wie die Teile zusammenspielen: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md)
 
 ## Status
@@ -20,7 +22,7 @@ Wie die Teile zusammenspielen: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md)
 | 3 | React-Frontend: Lobby, Charakterbogen, Spielansicht, Freischalt-Szene | ✅ |
 | 4 | Duell (Runden, Skill-Wirkungen, Konter, Tränke), Revanche, Balance-Simulation | ✅ |
 | 5 | Limits, Fehlerbehandlung, Reconnect, Aufräumen alter Räume | ✅ |
-| 6 | Deployment (wrangler + GitHub Actions) | ⏳ |
+| 6 | Deployment (wrangler + GitHub Actions) | ✅ (Einrichtung: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) |
 
 ## Lokal starten
 
