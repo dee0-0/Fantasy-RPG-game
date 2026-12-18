@@ -1,0 +1,8 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    // shared läuft im Browser UND im Worker; beide haben die Web-Crypto-API.
+    "lib": ["ES2022", "DOM"]
+  },
+  "include": ["src", "test"]
+}

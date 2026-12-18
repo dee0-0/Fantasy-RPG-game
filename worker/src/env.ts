@@ -1,0 +1,9 @@
+/** Alles, was der Worker von Cloudflare bekommt (Bindings, Vars, Secrets). */
+export interface Env {
+  ROOMS: DurableObjectNamespace;
+  /** Kommagetrennte Liste erlaubter Origins, z. B. "https://dee0-0.github.io" */
+  ALLOWED_ORIGINS: string;
+  CLAUDE_MODEL: string;
+  /** Secret – nur per `wrangler secret put` gesetzt, nie im Repo. */
+  ANTHROPIC_API_KEY: string;
+}

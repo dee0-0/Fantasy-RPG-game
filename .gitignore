@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.wrangler/
+coverage/
+*.log
+
+# Lokale Secrets für `wrangler dev` – NIE committen
+.dev.vars
+.env
+.env.local
