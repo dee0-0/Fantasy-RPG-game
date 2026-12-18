@@ -2,9 +2,11 @@
 
 Browserbasiertes Text-RPG für **2 Spieler** an zwei Laptops. Ein KI-Spielleiter (Claude) erzählt eine epische Fantasy-Welt; ein Cloudflare Worker sorgt für Regeln, Würfel und Zustand.
 
+**Spielidee:** Jeder hat 10–15 Minuten, um in seinem eigenen Abenteuer den Charakter so stark wie möglich zu machen – Erfahrung, Ausrüstung, Quests und vielleicht eine geheime Klasse. Danach treffen sich beide in der Arena von Valdris zum Duell.
+
 - **Frontend:** React + TypeScript + Vite → GitHub Pages
 - **Backend:** Cloudflare Worker + Durable Object (ein Objekt pro Spielraum, WebSocket)
-- **KI:** Anthropic Messages API, nur im Worker aufgerufen
+- **KI:** Anthropic Messages API (Claude Haiku 5.5), nur im Worker aufgerufen
 - **Sprache:** Deutsch
 
 Wie die Teile zusammenspielen: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md)
@@ -14,9 +16,9 @@ Wie die Teile zusammenspielen: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md)
 | Schritt | Inhalt | Stand |
 |---|---|---|
 | 1 | Projektstruktur, README, Architektur | ✅ |
-| 2 | Worker + Durable Object, Klassen/Skills, Claude-Aufruf, Validierung | ⏳ |
+| 2 | Worker + Durable Object, Klassen/Skills, Claude-Aufruf, Validierung, Würfel, Inventar, Quests, Pfad-Zähler, Cooldowns | ✅ |
 | 3 | React-Frontend: Lobby, Charakterbogen, Spielansicht | ⏳ |
-| 4 | Würfel, Inventar, Quests, Pfad-Zähler, Freischaltung, Cooldowns | ⏳ |
+| 4 | Duell-Engine (Runden, Skill-Wirkungen, Konter, Tränke), Feinschliff Freischaltung | ⏳ |
 | 5 | Limits, Fehlerbehandlung, Reconnect | ⏳ |
 | 6 | Deployment (wrangler + GitHub Actions) | ⏳ |
 

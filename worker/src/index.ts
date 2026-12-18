@@ -12,8 +12,8 @@ export { Room } from "./room";
  *
  * Routen:
  *   GET  /api/health                 -> Lebenszeichen
- *   POST /api/rooms                  -> neuen Raum anlegen, liefert { code }
- *   GET  /api/rooms/:code/ws         -> WebSocket zum Raum (Schritt 2)
+ *   POST /api/rooms                  -> neuen Raum anlegen ({ prepMinutes? }), liefert { code }
+ *   GET  /api/rooms/:code/ws         -> WebSocket zum Raum
  */
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -35,11 +35,16 @@ export default {
 
     if (url.pathname === "/api/rooms" && request.method === "POST") {
       if (!isOriginAllowed(origin, allowed)) return json({ error: "forbidden_origin" }, 403);
+      const body = (await request.json().catch(() => ({}))) as { prepMinutes?: unknown };
+      const prepMinutes = typeof body.prepMinutes === "number" ? body.prepMinutes : undefined;
       // Bei einer (sehr seltenen) Kollision einfach neu würfeln.
       for (let attempt = 0; attempt < 5; attempt++) {
         const code = generateRoomCode();
         const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
-        const res = await stub.fetch("https://room/init", { method: "POST" });
+        const res = await stub.fetch("https://room/init", {
+          method: "POST",
+          body: JSON.stringify({ code, prepMinutes }),
+        });
         if (res.ok) return json({ code }, 201);
       }
       return json({ error: "could_not_create_room" }, 500);

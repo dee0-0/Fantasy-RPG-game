@@ -20,6 +20,6 @@
   "vars": {
     // Kommagetrennt. Lokal überschreibt .dev.vars diesen Wert.
     "ALLOWED_ORIGINS": "https://dee0-0.github.io",
-    "CLAUDE_MODEL": "claude-opus-5-5"
+    "CLAUDE_MODEL": "claude-haiku-5-5"
   }
 }
