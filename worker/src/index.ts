@@ -13,6 +13,7 @@ export { Room } from "./room";
  * Routen:
  *   GET  /api/health                 -> Lebenszeichen
  *   POST /api/rooms                  -> neuen Raum anlegen ({ prepMinutes? }), liefert { code }
+ *   GET  /api/rooms/:code            -> öffentliche Raum-Infos (Phase, Spielerzahl)
  *   GET  /api/rooms/:code/ws         -> WebSocket zum Raum
  */
 export default {
@@ -48,6 +49,15 @@ export default {
         if (res.ok) return json({ code }, 201);
       }
       return json({ error: "could_not_create_room" }, 500);
+    }
+
+    const infoMatch = url.pathname.match(/^\/api\/rooms\/([^/]+)$/);
+    if (infoMatch && request.method === "GET") {
+      const code = normalizeRoomCode(decodeURIComponent(infoMatch[1] ?? ""));
+      if (!isValidRoomCode(code)) return json({ error: "invalid_room_code" }, 400);
+      const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
+      const res = await stub.fetch("https://room/info");
+      return json(await res.json(), res.status);
     }
 
     const wsMatch = url.pathname.match(/^\/api\/rooms\/([^/]+)\/ws$/);

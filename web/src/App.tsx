@@ -1,29 +1,19 @@
-import { useEffect, useState } from "react";
-import { START_CLASSES } from "@rpg/shared";
-import { WORKER_URL } from "./config";
+import { Home } from "./components/Home";
+import { RoomPage } from "./components/RoomPage";
+import { useHash } from "./lib/hooks";
+import { hashForRoom, roomCodeFromHash } from "./lib/route";
 
 /**
- * Schritt 1: Platzhalter, der nur prüft, ob der Worker erreichbar ist.
- * Lobby, Charakterbogen und Spielansicht folgen in Schritt 3.
+ * Oberste Komponente. "Seiten" werden über die Adresse nach dem # gewählt:
+ *   #/raum/ABCDEF  -> Raum
+ *   sonst          -> Startseite
  */
 export function App() {
-  const [status, setStatus] = useState<"pruefe" | "ok" | "fehler">("pruefe");
+  const code = roomCodeFromHash(useHash());
 
-  useEffect(() => {
-    fetch(`${WORKER_URL}/api/health`)
-      .then((r) => setStatus(r.ok ? "ok" : "fehler"))
-      .catch(() => setStatus("fehler"));
-  }, []);
-
-  return (
-    <main style={{ fontFamily: "Georgia, serif", maxWidth: 640, margin: "3rem auto", padding: "0 1rem" }}>
-      <h1>Chroniken der Drachenlande</h1>
-      <p>Ein Text-Abenteuer für zwei Helden.</p>
-      <p>
-        Worker-Verbindung:{" "}
-        {status === "pruefe" ? "wird geprüft…" : status === "ok" ? "✅ erreichbar" : "❌ nicht erreichbar"}
-      </p>
-      <p>Startklassen: {START_CLASSES.join(", ")}</p>
-    </main>
-  );
+  if (!code) {
+    return <Home onEnterRoom={(c) => (window.location.hash = hashForRoom(c))} />;
+  }
+  // key={code}: Beim Wechsel in einen anderen Raum wird alles frisch aufgebaut.
+  return <RoomPage key={code} code={code} onLeave={() => (window.location.hash = "")} />;
 }

@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { LIMITS, PROTOCOL_VERSION, type ErrorCode, type ServerMessage } from "@rpg/shared";
+import { LIMITS, PROTOCOL_VERSION, type ErrorCode, type RoomInfo, type ServerMessage } from "@rpg/shared";
 import type { Env } from "./env";
 import { findSkill, getClass } from "./game/config/classes";
 import {
@@ -18,6 +18,7 @@ import { createRoomState, type RoomState } from "./game/state";
 import { resolveUnlockChoice } from "./game/unlocks";
 import { buildPlayerView } from "./game/view";
 import { ClaudeGameMaster, GmError, type GameMaster } from "./gm/client";
+import { FakeGameMaster } from "./gm/fake";
 import { buildPrepContext } from "./gm/prompt";
 
 interface Attachment {
@@ -52,6 +53,10 @@ export class Room extends DurableObject<Env> {
   }
 
   private get gm(): GameMaster {
+    if (!this.gmInstance && this.env.GM_MODE === "fake") {
+      // Nur für lokale Tests: kein API-Aufruf, keine Kosten.
+      this.gmInstance = new FakeGameMaster();
+    }
     if (!this.gmInstance) {
       if (!this.env.ANTHROPIC_API_KEY) throw new GmError("ANTHROPIC_API_KEY fehlt", "api");
       this.gmInstance = new ClaudeGameMaster(this.env.ANTHROPIC_API_KEY, this.env.CLAUDE_MODEL);
@@ -72,6 +77,17 @@ export class Room extends DurableObject<Env> {
       this.state = createRoomState(String(body.code ?? ""), prepMinutes, Date.now());
       await this.save();
       return Response.json({ ok: true });
+    }
+
+    if (url.pathname === "/info") {
+      if (!this.state) return Response.json({ error: "room_not_found" }, { status: 404 });
+      const info: RoomInfo = {
+        code: this.state.code,
+        phase: this.state.phase,
+        players: this.state.players.length,
+        prepMinutes: this.state.prepMinutes,
+      };
+      return Response.json(info);
     }
 
     if (request.headers.get("Upgrade") === "websocket") {
@@ -245,7 +261,11 @@ export class Room extends DurableObject<Env> {
     for (const ws of this.ctx.getWebSockets()) {
       const id = (ws.deserializeAttachment() as Attachment | null)?.playerId;
       if (!id) continue;
-      this.send(ws, { type: "state", view: buildPlayerView(state, id, { online, gmBusy: this.gmBusy }) });
+      this.send(ws, {
+        type: "state",
+        view: buildPlayerView(state, id, { online, gmBusy: this.gmBusy }),
+        serverTime: Date.now(),
+      });
     }
   }
 

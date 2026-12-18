@@ -4,6 +4,8 @@ export interface Env {
   /** Kommagetrennte Liste erlaubter Origins, z. B. "https://dee0-0.github.io" */
   ALLOWED_ORIGINS: string;
   CLAUDE_MODEL: string;
+  /** "fake" = Spielleiter ohne KI (nur lokal zum Testen). Sonst Claude. */
+  GM_MODE?: string;
   /** Secret – nur per `wrangler secret put` gesetzt, nie im Repo. */
   ANTHROPIC_API_KEY: string;
 }

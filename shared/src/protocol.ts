@@ -17,6 +17,14 @@
 
 export const PROTOCOL_VERSION = 2;
 
+/** Antwort auf GET /api/rooms/:code – öffentliche Infos vor dem Beitreten. */
+export interface RoomInfo {
+  code: string;
+  phase: GamePhase;
+  players: number;
+  prepMinutes: number;
+}
+
 /* ------------------------------------------------------------------ */
 /* Öffentliche Stammdaten                                              */
 /* ------------------------------------------------------------------ */
@@ -232,7 +240,8 @@ export type ErrorCode =
 
 export type ServerMessage =
   | { type: "welcome"; playerId: string }
-  | { type: "state"; view: PlayerView }
+  /** serverTime: Uhrzeit des Servers (ms), damit der Browser Countdowns korrigieren kann */
+  | { type: "state"; view: PlayerView; serverTime: number }
   | { type: "classUnlocked"; classId: ClassId; className: string; flavor: string }
   | { type: "error"; code: ErrorCode; message: string }
   | { type: "pong" };

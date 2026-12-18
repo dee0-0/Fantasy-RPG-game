@@ -17,7 +17,7 @@ Wie die Teile zusammenspielen: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md)
 |---|---|---|
 | 1 | Projektstruktur, README, Architektur | ✅ |
 | 2 | Worker + Durable Object, Klassen/Skills, Claude-Aufruf, Validierung, Würfel, Inventar, Quests, Pfad-Zähler, Cooldowns | ✅ |
-| 3 | React-Frontend: Lobby, Charakterbogen, Spielansicht | ⏳ |
+| 3 | React-Frontend: Lobby, Charakterbogen, Spielansicht, Freischalt-Szene | ✅ |
 | 4 | Duell-Engine (Runden, Skill-Wirkungen, Konter, Tränke), Feinschliff Freischaltung | ⏳ |
 | 5 | Limits, Fehlerbehandlung, Reconnect | ⏳ |
 | 6 | Deployment (wrangler + GitHub Actions) | ⏳ |
@@ -37,6 +37,12 @@ npm run dev:worker
 cp web/.env.example web/.env.local
 npm run dev:web
 ```
+
+Dann `http://localhost:5173` in **zwei** Browserfenstern öffnen (z. B. eins davon privat/inkognito – sonst teilen sich beide dasselbe Spieler-Token).
+
+### Ohne API-Key testen (kostenlos)
+
+In `worker/.dev.vars` die Zeile `GM_MODE=fake` aktivieren. Dann antwortet ein Test-Spielleiter mit festen Texten statt Claude. Er reagiert auf Stichwörter, z. B. führt „Ich lese das verbotene Buch über die Toten“ als Magier nach ein paar Zügen zur Nekromanten-Freischaltung. Alle Regeln und Obergrenzen gelten genauso.
 
 ## Prüfen
 

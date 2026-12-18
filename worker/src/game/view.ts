@@ -61,7 +61,9 @@ export function buildPlayerView(
   const me = state.players.find((p) => p.id === playerId);
   if (!me) throw new Error("Spieler nicht im Raum");
   const other = state.players.find((p) => p.id !== playerId) ?? null;
-  const revealOpponent = state.phase === "duel" || state.phase === "ended";
+  // In der Lobby ist die Startklasse öffentlich. Während der Vorbereitung bleibt
+  // geheim, was aus dem Gegner wird – erst im Duell wird es enthüllt.
+  const revealOpponent = state.phase !== "prep";
   const pending = me.pendingUnlock ? getClass(me.pendingUnlock) : null;
 
   return {

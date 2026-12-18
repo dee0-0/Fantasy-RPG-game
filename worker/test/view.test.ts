@@ -27,7 +27,8 @@ describe("Gefilterte Sicht (was der Browser bekommt)", () => {
     expect(view.scene.mode).toBe("private");
   });
 
-  it("verrät Klasse/Stufe des Gegners erst im Duell", () => {
+  it("verrät Klasse/Stufe des Gegners in der Vorbereitung nicht", () => {
+    expect(buildPlayerView(makeRoom(), "p1", opts).other?.className).toBe("Krieger"); // Lobby: Startklasse
     const s = makeRoom({ prep: true });
     expect(buildPlayerView(s, "p1", opts).other?.className).toBeNull();
     endPrep(s, NOW);
