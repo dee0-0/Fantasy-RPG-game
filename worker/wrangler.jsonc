@@ -1,0 +1,31 @@
+{
+  // Konfiguration für Cloudflare (wrangler dev / wrangler deploy)
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "fantasy-rpg-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+
+  // Ein Durable Object pro Spielraum. "ROOMS" ist der Name, unter dem
+  // der Code das DO erreicht (env.ROOMS).
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "LIMITER", "class_name": "Limiter" }
+    ]
+  },
+
+  // Migrationen sagen Cloudflare, welche DO-Klassen es gibt.
+  // SQLite-basierte DOs funktionieren auch im kostenlosen Plan.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Room"] },
+    { "tag": "v2", "new_sqlite_classes": ["Limiter"] }
+  ],
+
+  // Öffentliche Konfiguration (KEINE Geheimnisse hier!).
+  // Der API-Key kommt per `wrangler secret put ANTHROPIC_API_KEY`.
+  "vars": {
+    // Kommagetrennt. Lokal überschreibt .dev.vars diesen Wert.
+    "ALLOWED_ORIGINS": "https://dee0-0.github.io",
+    "CLAUDE_MODEL": "claude-haiku-5-5"
+  }
+}

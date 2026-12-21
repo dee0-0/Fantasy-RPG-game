@@ -1,0 +1,10 @@
+# Kopiere diese Datei nach `.dev.vars` (wird von git ignoriert)
+# und trage deinen eigenen Schlüssel ein. Nur für `wrangler dev`.
+ANTHROPIC_API_KEY=sk-ant-...
+ALLOWED_ORIGINS=http://localhost:5173
+
+# Ohne API-Key testen: Spielleiter ohne KI (feste Beispieltexte, keine Kosten)
+# GM_MODE=fake
+
+# Schnell testen: Vorbereitung dauert nur so viele Sekunden (nie in Produktion setzen)
+# DEV_PREP_SECONDS=60

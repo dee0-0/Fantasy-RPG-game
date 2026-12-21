@@ -1,0 +1,17 @@
+{
+  "name": "fantasy-rpg",
+  "private": true,
+  "description": "Browserbasiertes Multiplayer-Text-RPG für 2 Spieler mit KI-Spielleiter",
+  "workspaces": [
+    "shared",
+    "worker",
+    "web"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w web",
+    "dev:worker": "npm run dev -w worker",
+    "build": "npm run build -w web",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}
